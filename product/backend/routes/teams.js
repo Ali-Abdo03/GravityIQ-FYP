@@ -1,9 +1,7 @@
 import express from "express";
-import { getAllTeams, getTeamsByLeague } from "../controllers/teamsController.js";
+import { fetchTeams } from "../controllers/teamsController.js";
 
 const router = express.Router();
-
-router.get("/", getAllTeams); // all teams
-router.get("/league/:leagueId", getTeamsByLeague); // teams by league
+router.get("/", fetchTeams);
 
 export default router;

@@ -1,20 +1,11 @@
-import { getTeamsByLeagueService, getAllTeamsService } from "../services/teamsService.js";
+import { getAllTeams } from "../services/teamsService.js";
 
-export const getAllTeams = async (req, res) => {
-    try {
-        const teams = await getAllTeamsService();
-        res.json(teams);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-};
-
-export const getTeamsByLeague = async (req, res) => {
-    try {
-        const leagueId = req.params.leagueId;
-        const teams = await getTeamsByLeagueService(leagueId);
-        res.json(teams);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
+export const fetchTeams = async (req, res) => {
+  try {
+    const { leagueId, season } = req.query;
+    const data = await getAllTeams(leagueId, season);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching teams", error });
+  }
 };

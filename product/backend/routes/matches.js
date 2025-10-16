@@ -1,8 +1,7 @@
-import express from 'express';
-import { getAllMatches } from '../controllers/matchesController.js';
+import express from "express";
+import { fetchMatches } from "../controllers/matchesController.js";
 
 const router = express.Router();
+router.get("/", fetchMatches);
 
-router.get('/', getAllMatches);
-
-export default router; // ⬅️ This line is crucial
+export default router;

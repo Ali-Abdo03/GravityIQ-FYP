@@ -1,9 +1,16 @@
-import { getTeamsByLeagueRepository, getAllTeamsRepository } from "../repositories/teamsRepository.js";
+import apiFootball from "../repositories/apiFootballRepository.js";
 
-export const getAllTeamsService = async () => {
-    return await getAllTeamsRepository();
-};
-
-export const getTeamsByLeagueService = async (leagueId) => {
-    return await getTeamsByLeagueRepository(leagueId);
+export const getAllTeams = async (leagueId, season) => {
+  try {
+    const response = await apiFootball.get("/teams", {
+      params: {
+        league: leagueId,
+        season: season,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching teams:", error.response?.status, error.response?.data);
+    throw error;
+  }
 };

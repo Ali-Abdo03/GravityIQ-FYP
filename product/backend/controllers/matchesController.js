@@ -1,10 +1,11 @@
-import { getMatches } from "../services/matchesService.js";
+import { getAllMatches } from "../services/matchesService.js";
 
-export const getAllMatches = async (req, res) => {
-    try {
-        const matches = await getMatches();
-        res.json(matches);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
+export const fetchMatches = async (req, res) => {
+  try {
+    const { leagueId, season } = req.query;
+    const data = await getAllMatches(leagueId, season);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching matches", error });
+  }
 };

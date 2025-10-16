@@ -1,9 +1,16 @@
-import { fetchMatchesFromDB } from "../repositories/matchesRepository.js";
+import apiFootball from "../repositories/apiFootballRepository.js";
 
-export const getMatches = async () => {
-    const useAPI = false;
-    if (useAPI) {
-        return await fetchMatchesFromAPI();
-    }
-    return await fetchMatchesFromDB();
+export const getAllMatches = async (leagueId, season) => {
+  try {
+    const response = await apiFootball.get("/fixtures", {
+      params: {
+        league: leagueId,
+        season: season,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching matches:", error.response?.status, error.response?.data);
+    throw error;
+  }
 };

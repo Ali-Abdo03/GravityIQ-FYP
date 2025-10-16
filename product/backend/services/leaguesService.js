@@ -1,9 +1,11 @@
-import { fetchLeaguesFromDB } from "../repositories/leaguesRepository.js";
+import apiFootball from "../repositories/apiFootballRepository.js";
 
-export const getLeagues = async () => {
-    const useAPI = false; // toggle to true later
-    if (useAPI) {
-        return await fetchLeaguesFromAPI();
-    }
-    return await fetchLeaguesFromDB();
+export const getAllLeagues = async () => {
+  try {
+    const response = await apiFootball.get("/leagues");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching leagues:", error.response?.status, error.response?.data);
+    throw error;
+  }
 };
