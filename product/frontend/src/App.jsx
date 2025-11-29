@@ -6,7 +6,8 @@ import Leagues from "./pages/Leagues"
 import Matches from "./pages/Matches"
 import Teams from "./pages/Teams"
 import LeagueDetail from "./pages/LeagueDetail"
-import Background from "./components/Background" // ✅ Make sure path is correct
+import Background from "./components/Background"
+import PlayerStats from "./pages/PlayerStats"
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
             <Route path="/leagues/:id" element={<LeagueDetail />} />
             <Route path="/matches" element={<Matches />} />
             <Route path="/teams" element={<Teams />} />
+            <Route path="/player-stats" element={<PlayerStats/>}/>
           </Routes>
         </main>
         <Footer />

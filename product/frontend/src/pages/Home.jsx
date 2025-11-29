@@ -20,6 +20,7 @@ export default function Home() {
       </p>
       <div className="mt-8">
         <NeonButton label="View Leagues" onClick={() => navigate("/leagues")} />
+        <NeonButton label="Player Stats" onClick={() => navigate("/player-stats")} />
       </div>
     </div>
   )

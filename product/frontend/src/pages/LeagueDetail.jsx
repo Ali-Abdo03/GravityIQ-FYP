@@ -19,6 +19,10 @@ export default function LeagueDetail() {
   const [matchFilter, setMatchFilter] = useState("upcoming")
   const [teams, setTeams] = useState([])
 
+  // NEW: selected team + fixtures
+  const [selectedTeam, setSelectedTeam] = useState(null)
+  const [teamFixtures, setTeamFixtures] = useState([])
+
   // 🟦 Generate list of seasons (2010 → current)
   useEffect(() => {
     const currentYear = new Date().getFullYear()
@@ -42,13 +46,8 @@ export default function LeagueDetail() {
           fetchMatches(id, season),
         ])
 
-        console.log(`[v0] Standings for ${season}:`, standingsData)
-        console.log(`[v0] Matches for ${season}:`, matchesData)
-
-        // If standings are empty, fallback to previous season
         if (!standingsData.response || standingsData.response.length === 0) {
           const fallback = String(Number(season) - 1)
-          console.warn(`⚠️ No data for ${season}. Trying fallback season ${fallback}...`)
           const [fallbackStandings, fallbackMatches] = await Promise.all([
             fetchStandings(id, fallback),
             fetchMatches(id, fallback),
@@ -69,7 +68,6 @@ export default function LeagueDetail() {
           setMatches(matchesData.response || [])
         }
       } catch (err) {
-        console.error("[v0] Error loading league data:", err)
         setError(err.message)
       } finally {
         setLoading(false)
@@ -91,6 +89,18 @@ export default function LeagueDetail() {
       const dateB = new Date(b.fixture.date)
       return matchFilter === "upcoming" ? dateA - dateB : dateB - dateA
     })
+
+  // 🟦 Fetch fixtures for a specific team
+  const fetchTeamFixtures = async (teamId) => {
+    try {
+      const res = await fetchMatches(id, season, teamId) // api.js must support team param
+      setTeamFixtures(res.response || [])
+      setSelectedTeam(teamId)
+    } catch (err) {
+      console.error("Error fetching team fixtures:", err)
+      setTeamFixtures([])
+    }
+  }
 
   if (loading) {
     return (
@@ -172,7 +182,11 @@ export default function LeagueDetail() {
             <tbody>
               {standings.length > 0 ? (
                 standings.map((standing) => (
-                  <tr key={standing.team.id} className="border-t border-gray-700 hover:bg-gray-750 transition">
+                  <tr
+                    key={standing.team.id}
+                    onClick={() => fetchTeamFixtures(standing.team.id)}
+                    className="border-t border-gray-700 hover:bg-gray-750 transition cursor-pointer"
+                  >
                     <td className="p-3 text-white font-semibold">{standing.rank}</td>
                     <td className="p-3">
                       <div className="flex items-center space-x-3">
@@ -213,7 +227,8 @@ export default function LeagueDetail() {
           {teams.map((team) => (
             <div
               key={team.id}
-              className="bg-gray-800 border border-gray-700 rounded-lg p-4 hover:border-blue-500 transition"
+              onClick={() => fetchTeamFixtures(team.id)}
+              className="bg-gray-800 border border-gray-700 rounded-lg p-4 hover:border-blue-500 transition cursor-pointer"
             >
               <div className="flex items-center space-x-4">
                 <img
@@ -231,70 +246,38 @@ export default function LeagueDetail() {
         </div>
       </div>
 
-      {/* Matches Section */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-bold text-white">Matches</h2>
-          <div className="flex space-x-2">
-            <button
-              onClick={() => setMatchFilter("upcoming")}
-              className={`px-4 py-2 rounded transition ${
-                matchFilter === "upcoming" ? "bg-blue-500 text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"
-              }`}
-            >
-              Upcoming
-            </button>
-            <button
-              onClick={() => setMatchFilter("past")}
-              className={`px-4 py-2 rounded transition ${
-                matchFilter === "past" ? "bg-blue-500 text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"
-              }`}
-            >
-              Past
-            </button>
+      {/* Selected Team Fixtures */}
+      {selectedTeam && (
+        <div className="mb-12">
+          <h2 className="text-2xl font-bold text-white mb-4">
+            Fixtures for {teams.find(t => t.id === selectedTeam)?.name}
+          </h2>
+          <div className="space-y-4">
+            {teamFixtures.length > 0 ? (
+              teamFixtures.map(match => (
+                <div
+                  key={match.fixture.id}
+                  className="bg-gray-800 border border-gray-700 rounded-lg p-4"
+                >
+                  <h4 className="text-blue-400 font-semibold mb-2">
+                    {match.teams.home.name} {match.goals.home} - {match.goals.away} {match.teams.away.name}
+                  </h4>
+                  <p className="text-gray-400 text-sm">
+                    {new Date(match.fixture.date).toLocaleDateString()}
+                  </p>
+                  <div className="mt-2 text-xs text-gray-300">
+                    {match.events?.filter(e => e.type === "Goal").map((e, idx) => (
+                      <p key={idx}>{e.player.name} ({e.team.name}) {e.detail}</p>
+                    ))}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-500">No fixtures found for this team.</p>
+            )}
           </div>
         </div>
-
-        <div className="space-y-4">
-          {filteredMatches.slice(0, 20).map((match) => (
-            <div key={match.fixture.id} className="bg-gray-800 border border-gray-700 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4 flex-1">
-                  <img
-                    src={match.teams.home.logo || "/placeholder.svg"}
-                    alt={match.teams.home.name}
-                    className="w-8 h-8 object-contain"
-                  />
-                  <span className="text-white font-semibold">{match.teams.home.name}</span>
-                </div>
-
-                <div className="text-center px-4">
-                  {match.fixture.status.short === "FT" ? (
-                    <div className="text-white font-bold">
-                      {match.goals.home} - {match.goals.away}
-                    </div>
-                  ) : (
-                    <div className="text-gray-400 text-sm">{new Date(match.fixture.date).toLocaleDateString()}</div>
-                  )}
-                  <div className="text-gray-500 text-xs">{match.fixture.status.long}</div>
-                </div>
-
-                <div className="flex items-center space-x-4 flex-1 justify-end">
-                  <span className="text-white font-semibold">{match.teams.away.name}</span>
-                  <img
-                    src={match.teams.away.logo || "/placeholder.svg"}
-                    alt={match.teams.away.name}
-                    className="w-8 h-8 object-contain"
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
-          {filteredMatches.length === 0 && (
-            <div className="text-center text-gray-500 py-6">No matches found for this season.</div>
-          )}
-        </div>
-      </div>
+      )}
     </div>
   )
 }
