@@ -1,281 +1,123 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useParams, useLocation, useNavigate } from "react-router-dom"
-import { fetchStandings, fetchMatches } from "../api"
+import { useLocation, useParams } from "react-router-dom"
+import axios from "axios"
+import LeagueFixtures from "../components/LeagueFixtures"
 
-export default function LeagueDetail() {
+export default function LeagueDetails() {
   const { id } = useParams()
   const location = useLocation()
-  const navigate = useNavigate()
   const league = location.state?.league
 
   const [standings, setStandings] = useState([])
-  const [matches, setMatches] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [season, setSeason] = useState("2025")
-  const [availableSeasons, setAvailableSeasons] = useState([])
-  const [matchFilter, setMatchFilter] = useState("upcoming")
-  const [teams, setTeams] = useState([])
-
-  // NEW: selected team + fixtures
   const [selectedTeam, setSelectedTeam] = useState(null)
-  const [teamFixtures, setTeamFixtures] = useState([])
+  const [season, setSeason] = useState(2023)
 
-  // 🟦 Generate list of seasons (2010 → current)
   useEffect(() => {
-    const currentYear = new Date().getFullYear()
-    const startYear = 2010
-    const years = []
-    for (let y = currentYear; y >= startYear; y--) {
-      years.push(String(y))
-    }
-    setAvailableSeasons(years)
-  }, [])
-
-  // 🟦 Fetch standings & matches
-  useEffect(() => {
-    const loadLeagueData = async () => {
+    const fetchStandings = async () => {
       try {
-        setLoading(true)
-        setError(null)
-
-        const [standingsData, matchesData] = await Promise.all([
-          fetchStandings(id, season),
-          fetchMatches(id, season),
-        ])
-
-        if (!standingsData.response || standingsData.response.length === 0) {
-          const fallback = String(Number(season) - 1)
-          const [fallbackStandings, fallbackMatches] = await Promise.all([
-            fetchStandings(id, fallback),
-            fetchMatches(id, fallback),
-          ])
-          if (fallbackStandings.response?.length > 0) {
-            setStandings(fallbackStandings.response[0].league.standings[0] || [])
-            setTeams(fallbackStandings.response[0].league.standings[0].map((s) => s.team) || [])
-            setMatches(fallbackMatches.response || [])
-            setSeason(fallback)
-          } else {
-            setStandings([])
-            setTeams([])
-            setMatches([])
-          }
-        } else {
-          setStandings(standingsData.response[0].league.standings[0] || [])
-          setTeams(standingsData.response[0].league.standings[0].map((s) => s.team) || [])
-          setMatches(matchesData.response || [])
-        }
+        const res = await axios.get("https://v3.football.api-sports.io/standings", {
+          headers: { "x-apisports-key": "b2dfe5bd51f78ce50189e0443d68a619" },
+          params: { league: id, season }
+        })
+        setStandings(res.data.response[0]?.league?.standings[0] || [])
       } catch (err) {
         setError(err.message)
       } finally {
         setLoading(false)
       }
     }
-
-    loadLeagueData()
+    fetchStandings()
   }, [id, season])
 
-  // 🟩 Filter matches by upcoming/past
-  const filteredMatches = matches
-    .filter((match) => {
-      const matchDate = new Date(match.fixture.date)
-      const now = new Date()
-      return matchFilter === "upcoming" ? matchDate >= now : matchDate < now
-    })
-    .sort((a, b) => {
-      const dateA = new Date(a.fixture.date)
-      const dateB = new Date(b.fixture.date)
-      return matchFilter === "upcoming" ? dateA - dateB : dateB - dateA
-    })
-
-  // 🟦 Fetch fixtures for a specific team
-  const fetchTeamFixtures = async (teamId) => {
-    try {
-      const res = await fetchMatches(id, season, teamId) // api.js must support team param
-      setTeamFixtures(res.response || [])
-      setSelectedTeam(teamId)
-    } catch (err) {
-      console.error("Error fetching team fixtures:", err)
-      setTeamFixtures([])
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="bg-red-900/20 border border-red-500 text-red-400 px-4 py-3 rounded">
-          Error: {error}
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <div className="text-center text-white">Loading...</div>
+  if (error) return <div className="text-red-400 text-center">Error: {error}</div>
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      {/* Header */}
-      <div className="flex items-center space-x-4 mb-8">
-        <button onClick={() => navigate("/leagues")} className="text-blue-400 hover:text-blue-300 transition">
-          ← Back to Leagues
-        </button>
+      {/* League Info */}
+      <div className="flex items-center space-x-6 mb-10">
+        <img
+          src={league?.league.logo || "/placeholder.svg"}
+          alt={league?.league.name}
+          className="w-20 h-20 object-contain drop-shadow-lg"
+        />
+        <div>
+          <h1 className="text-4xl font-extrabold text-neonViolet tracking-wide">{league?.league.name}</h1>
+          <p className="text-gray-400 text-lg">{league?.country.name}</p>
+          <span className="inline-block mt-1 px-3 py-1 text-xs font-semibold bg-neonBlue/20 text-neonBlue rounded-full">
+            {league?.league.type}
+          </span>
+        </div>
       </div>
 
-      {league && (
-        <div className="flex items-center space-x-4 mb-8">
-          <img
-            src={league.league.logo || "/placeholder.svg"}
-            alt={league.league.name}
-            className="w-16 h-16 object-contain"
-          />
-          <div>
-            <h1 className="text-3xl font-bold text-blue-400">{league.league.name}</h1>
-            <p className="text-gray-400">{league.country.name}</p>
-          </div>
-        </div>
-      )}
-
-      {/* 🟢 Dynamic Season Selector */}
-      <div className="mb-6">
-        <label className="text-gray-400 mr-2">Season:</label>
+      {/* Season Selector */}
+      <div className="mb-8">
+        <label className="text-white mr-3 font-medium">Season:</label>
         <select
           value={season}
-          onChange={(e) => setSeason(e.target.value)}
-          className="bg-gray-800 text-white border border-gray-700 rounded px-3 py-2"
+          onChange={(e) => setSeason(Number(e.target.value))}
+          className="bg-gray-900 text-white border border-gray-700 rounded-lg px-4 py-2 focus:ring-2 focus:ring-neonBlue transition"
         >
-          <option value="2025">Current (2025/2026)</option>
-          {availableSeasons.map((year) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
+          <option value={2023}>2023</option>
+          <option value={2022}>2022</option>
+          <option value={2021}>2021</option>
         </select>
       </div>
 
-      {/* League Table */}
+      {/* Standings Table */}
       <div className="mb-12">
-        <h2 className="text-2xl font-bold text-white mb-4">League Table</h2>
-        <div className="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-900">
-              <tr className="text-left text-gray-400 text-sm">
-                <th className="p-3">Pos</th>
-                <th className="p-3">Team</th>
-                <th className="p-3 text-center">P</th>
-                <th className="p-3 text-center">W</th>
-                <th className="p-3 text-center">D</th>
-                <th className="p-3 text-center">L</th>
-                <th className="p-3 text-center">GF</th>
-                <th className="p-3 text-center">GA</th>
-                <th className="p-3 text-center">GD</th>
-                <th className="p-3 text-center">Pts</th>
+        <h2 className="text-2xl font-bold text-white mb-6">League Standings</h2>
+        <div className="overflow-x-auto rounded-lg shadow-lg">
+          <table className="min-w-full text-sm text-gray-300">
+            <thead className="bg-gradient-to-r from-gray-800 to-gray-700 text-white">
+              <tr>
+                <th className="px-4 py-3 text-left">Pos</th>
+                <th className="px-4 py-3 text-left">Team</th>
+                <th className="px-4 py-3">P</th>
+                <th className="px-4 py-3">W</th>
+                <th className="px-4 py-3">L</th>
+                <th className="px-4 py-3">GF</th>
+                <th className="px-4 py-3">GA</th>
+                <th className="px-4 py-3">GD</th>
+                <th className="px-4 py-3">Pts</th>
               </tr>
             </thead>
             <tbody>
-              {standings.length > 0 ? (
-                standings.map((standing) => (
-                  <tr
-                    key={standing.team.id}
-                    onClick={() => fetchTeamFixtures(standing.team.id)}
-                    className="border-t border-gray-700 hover:bg-gray-750 transition cursor-pointer"
-                  >
-                    <td className="p-3 text-white font-semibold">{standing.rank}</td>
-                    <td className="p-3">
-                      <div className="flex items-center space-x-3">
-                        <img
-                          src={standing.team.logo || "/placeholder.svg"}
-                          alt={standing.team.name}
-                          className="w-6 h-6 object-contain"
-                        />
-                        <span className="text-white">{standing.team.name}</span>
-                      </div>
-                    </td>
-                    <td className="p-3 text-center text-gray-300">{standing.all.played}</td>
-                    <td className="p-3 text-center text-green-400">{standing.all.win}</td>
-                    <td className="p-3 text-center text-gray-400">{standing.all.draw}</td>
-                    <td className="p-3 text-center text-red-400">{standing.all.lose}</td>
-                    <td className="p-3 text-center text-gray-300">{standing.all.goals.for}</td>
-                    <td className="p-3 text-center text-gray-300">{standing.all.goals.against}</td>
-                    <td className="p-3 text-center text-gray-300">{standing.goalsDiff}</td>
-                    <td className="p-3 text-center text-blue-400 font-bold">{standing.points}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="10" className="p-4 text-center text-gray-500">
-                    No standings data available for this season.
+              {standings.map((row) => (
+                <tr
+                  key={row.team.id}
+                  onClick={() => setSelectedTeam(row.team.id)}
+                  className={`cursor-pointer transition hover:bg-gray-700/60 ${
+                    selectedTeam === row.team.id ? "bg-neonBlue/20 border-l-4 border-neonBlue" : ""
+                  }`}
+                >
+                  <td className="px-4 py-3 font-semibold">{row.rank}</td>
+                  <td className="px-4 py-3 flex items-center space-x-3">
+                    <img src={row.team.logo} alt={row.team.name} className="w-7 h-7 object-contain" />
+                    <span className="text-white font-medium">{row.team.name}</span>
                   </td>
+                  <td className="px-4 py-3 text-center">{row.all.played}</td>
+                  <td className="px-4 py-3 text-center text-green-400 font-bold">{row.all.win}</td>
+                  <td className="px-4 py-3 text-center text-red-400 font-bold">{row.all.lose}</td>
+                  <td className="px-4 py-3 text-center">{row.all.goals.for}</td>
+                  <td className="px-4 py-3 text-center">{row.all.goals.against}</td>
+                  <td className="px-4 py-3 text-center">{row.goalsDiff}</td>
+                  <td className="px-4 py-3 text-center font-extrabold text-neonBlue">{row.points}</td>
                 </tr>
-              )}
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Teams Section */}
-      <div className="mb-12">
-        <h2 className="text-2xl font-bold text-white mb-4">Teams ({teams.length})</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {teams.map((team) => (
-            <div
-              key={team.id}
-              onClick={() => fetchTeamFixtures(team.id)}
-              className="bg-gray-800 border border-gray-700 rounded-lg p-4 hover:border-blue-500 transition cursor-pointer"
-            >
-              <div className="flex items-center space-x-4">
-                <img
-                  src={team.logo || "/placeholder.svg"}
-                  alt={team.name}
-                  className="w-12 h-12 object-contain"
-                />
-                <div>
-                  <h3 className="text-white font-semibold">{team.name}</h3>
-                  <p className="text-gray-400 text-sm">Founded: {team.founded || "N/A"}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Selected Team Fixtures */}
+      {/* Fixtures Section */}
       {selectedTeam && (
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-white mb-4">
-            Fixtures for {teams.find(t => t.id === selectedTeam)?.name}
-          </h2>
-          <div className="space-y-4">
-            {teamFixtures.length > 0 ? (
-              teamFixtures.map(match => (
-                <div
-                  key={match.fixture.id}
-                  className="bg-gray-800 border border-gray-700 rounded-lg p-4"
-                >
-                  <h4 className="text-blue-400 font-semibold mb-2">
-                    {match.teams.home.name} {match.goals.home} - {match.goals.away} {match.teams.away.name}
-                  </h4>
-                  <p className="text-gray-400 text-sm">
-                    {new Date(match.fixture.date).toLocaleDateString()}
-                  </p>
-                  <div className="mt-2 text-xs text-gray-300">
-                    {match.events?.filter(e => e.type === "Goal").map((e, idx) => (
-                      <p key={idx}>{e.player.name} ({e.team.name}) {e.detail}</p>
-                    ))}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="text-gray-500">No fixtures found for this team.</p>
-            )}
-          </div>
+        <div className="animate-fadeIn">
+          <LeagueFixtures leagueId={id} teamId={selectedTeam} />
         </div>
       )}
     </div>

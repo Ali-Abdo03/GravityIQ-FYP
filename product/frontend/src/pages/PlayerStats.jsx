@@ -188,19 +188,7 @@ export default function PlayerStats() {
     }
   }
 
-  // --- Fetch league fixtures ---
-  const fetchLeagueFixtures = async (leagueId, season = 2023) => {
-    try {
-      const res = await fetch(
-        `https://v3.football.api-sports.io/fixtures?league=${leagueId}&season=${season}`,
-        { headers: { "x-apisports-key": "b2dfe5bd51f78ce50189e0443d68a619" }}
-      )
-      const data = await res.json()
-      setFixtures(data.response)
-    } catch (err) {
-      console.error("Error fetching fixtures:", err)
-    }
-  }
+
 
   // --- Suggestions ---
   const fetchSuggestions = async (q) => {
@@ -356,7 +344,7 @@ export default function PlayerStats() {
                           <h4 className="text-neonBlue font-semibold mb-2">
                             Season {stat.league.season}
                           </h4>
-                          <p className="text-sm text-gray-300">Appearances: {stat.games?.appearances ?? 0}</p>
+                          <p className="text-sm text-gray-300">Appearances: {stat.games?.appearences ?? 0}</p>
                           <p className="text-sm text-gray-300">Rating: {stat.games?.rating ?? "N/A"}</p>
                           <p className="text-sm text-gray-300">Goals: {stat.goals?.total ?? 0}</p>
                           <p className="text-sm text-gray-300">Assists: {stat.goals?.assists ?? 0}</p>
@@ -380,10 +368,10 @@ export default function PlayerStats() {
                   acc.red += stat.cards?.red || 0
                   acc.cleanSheets += stat.goals?.clean_sheets || 0
                   acc.ratingSum += parseFloat(stat.games?.rating) || 0
-                  acc.games += stat.games?.appearances || 0
+                  acc.games += stat.games?.appearences || 0
                   return acc
                 }, { goals:0, assists:0, yellow:0, red:0, cleanSheets:0, ratingSum:0, games:0 })
-                const avgRating = totals.games > 0 ? (totals.ratingSum / totals.games).toFixed(2) : "N/A"
+                const avgRating = totals.games > 0 ? ((totals.ratingSum / totals.games)).toFixed(1) : "N/A"
                 return (
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-gray-300">
                     <p>Games: {totals.games}</p>
